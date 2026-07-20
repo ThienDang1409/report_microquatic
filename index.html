@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopify CRO Control Tower — Enterprise Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0D1614;
+    --bg-2:#0A1210;
+    --panel:#122622;
+    --panel-2:#16302A;
+    --surface:#1B3931;
+    --line: rgba(215,240,232,0.09);
+    --line-strong: rgba(215,240,232,0.18);
+    --text:#EAF4EF;
+    --muted:#8FA9A0;
+    --muted-2:#6C8880;
+    --teal:#2DD4BF;
+    --teal-dim:#1B7A6E;
+    --amber:#F5A623;
+    --coral:#FF6B57;
+    --violet:#8B7CFF;
+    --radius:14px;
+    --mono: 'IBM Plex Mono', monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'IBM Plex Sans', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(45,212,191,0.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(139,124,255,0.08), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--teal); color:#04231D;}
+
+  /* ---------- Layout shell ---------- */
+  .shell{ display:flex; min-height:100vh; }
+
+  /* ---------- Sidebar / Console ---------- */
+  .console{
+    width:290px; flex:none;
+    position:sticky; top:0; height:100vh;
+    background:linear-gradient(180deg, var(--bg-2), #08100E);
+    border-right:1px solid var(--line);
+    display:flex; flex-direction:column;
+    z-index:40;
+  }
+  .console-head{
+    padding:22px 20px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .console-head .kicker{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; color:var(--teal);
+    text-transform:uppercase; display:flex; align-items:center; gap:8px;
+  }
+  .console-head .kicker::before{
+    content:""; width:6px;height:6px;border-radius:50%; background:var(--teal);
+    box-shadow:0 0 8px 2px rgba(45,212,191,.7);
+  }
+  .console-head h1{
+    font-family:var(--display); font-size:19px; line-height:1.25; margin:10px 0 4px;
+    font-weight:600; letter-spacing:-.01em;
+  }
+  .console-head p{ margin:0; font-size:12px; color:var(--muted); line-height:1.5;}
+
+  .search-box{ padding:14px 18px; border-bottom:1px solid var(--line); }
+  .search-box input{
+    width:100%; padding:9px 12px; border-radius:9px; border:1px solid var(--line-strong);
+    background:var(--panel); color:var(--text); font-family:var(--body); font-size:13px;
+    outline:none;
+  }
+  .search-box input:focus{ border-color:var(--teal); }
+  .search-box input::placeholder{ color:var(--muted-2); }
+
+  .nav-list{ list-style:none; margin:0; padding:8px 10px 20px; overflow-y:auto; flex:1; }
+  .nav-list::-webkit-scrollbar{ width:6px; }
+  .nav-list::-webkit-scrollbar-thumb{ background:var(--surface); border-radius:6px; }
+  .nav-item a{
+    display:flex; align-items:baseline; gap:10px;
+    padding:9px 10px; border-radius:9px; text-decoration:none;
+    font-size:13px; color:var(--muted); transition:background .15s, color .15s;
+    border-left:2px solid transparent;
+  }
+  .nav-item a .n{ font-family:var(--mono); font-size:11px; color:var(--teal-dim); flex:none; width:20px; }
+  .nav-item a:hover{ background:var(--panel); color:var(--text); }
+  .nav-item a.active{ background:var(--panel-2); color:var(--text); border-left-color:var(--teal); }
+  .nav-item a.active .n{ color:var(--teal); }
+
+  .console-foot{
+    padding:14px 20px; border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:10.5px; color:var(--muted-2); letter-spacing:.03em;
+  }
+
+  .menu-toggle{
+    display:none; position:fixed; top:14px; left:14px; z-index:60;
+    width:42px;height:42px;border-radius:10px; background:var(--panel-2);
+    border:1px solid var(--line-strong); color:var(--text); align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+
+  /* ---------- Main ---------- */
+  main{ flex:1; min-width:0; }
+
+  .hero{
+    padding:64px 56px 40px; border-bottom:1px solid var(--line);
+    display:grid; grid-template-columns:1.3fr 0.9fr; gap:40px; align-items:center;
+    position:relative; overflow:hidden;
+  }
+  .hero::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 42px 42px; opacity:.25; mask-image: radial-gradient(700px 400px at 20% 20%, black, transparent 75%);
+  }
+  .hero-eyebrow{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--amber); text-transform:uppercase; }
+  .hero h2{
+    font-family:var(--display); font-weight:700; font-size:clamp(30px,3.4vw,46px);
+    line-height:1.08; letter-spacing:-.02em; margin:14px 0 16px;
+  }
+  .hero h2 em{ font-style:normal; color:var(--teal); }
+  .hero p.lede{ color:var(--muted); font-size:15px; line-height:1.7; max-width:56ch; }
+  .hero-stats{ display:flex; gap:26px; margin-top:26px; flex-wrap:wrap; }
+  .hero-stats div{ }
+  .hero-stats .num{ font-family:var(--display); font-size:26px; font-weight:700; color:var(--text); }
+  .hero-stats .lbl{ font-family:var(--mono); font-size:10.5px; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; }
+
+  .gauge-card{
+    background:linear-gradient(160deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line-strong); border-radius:20px; padding:26px;
+    position:relative; z-index:1;
+  }
+  .gauge-card .cap{ font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; margin-bottom:6px;}
+  .gauge-wrap{ display:flex; align-items:center; gap:20px; }
+  .gauge-score{ font-family:var(--display); font-size:44px; font-weight:700; }
+  .gauge-score span{ font-size:16px; color:var(--muted); font-weight:500; }
+  .gauge-note{ font-size:12px; color:var(--muted); line-height:1.6; margin-top:10px; }
+
+  /* ---------- Module sections ---------- */
+  .module{ padding:52px 56px; border-bottom:1px solid var(--line); scroll-margin-top:20px; }
+  .module.hide{ display:none; }
+  .module-head{ display:flex; gap:18px; align-items:flex-start; margin-bottom:26px; }
+  .module-num{
+    font-family:var(--mono); font-size:13px; color:var(--teal); flex:none;
+    width:52px;height:52px;border:1px solid var(--line-strong); border-radius:12px;
+    display:flex; align-items:center; justify-content:center; background:var(--panel);
+  }
+  .module-head h3{ font-family:var(--display); font-size:24px; font-weight:600; margin:2px 0 6px; letter-spacing:-.01em;}
+  .module-head p{ margin:0; color:var(--muted); font-size:13.5px; max-width:78ch; line-height:1.65;}
+
+  .item-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
+  details.item{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:0; overflow:hidden; transition:border-color .15s;
+  }
+  details.item[open]{ border-color:var(--line-strong); }
+  details.item.hide{ display:none; }
+  details.item summary{
+    list-style:none; cursor:pointer; padding:16px 18px; display:flex; align-items:center; gap:10px;
+  }
+  details.item summary::-webkit-details-marker{ display:none; }
+  details.item summary .chev{
+    margin-left:auto; flex:none; width:18px; height:18px; color:var(--muted-2); transition:transform .18s;
+  }
+  details.item[open] summary .chev{ transform:rotate(90deg); color:var(--teal); }
+  details.item summary .stitle{ font-family:var(--display); font-size:14.5px; font-weight:600; }
+  .badge{
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.06em; text-transform:uppercase;
+    padding:3px 8px; border-radius:6px; flex:none; border:1px solid transparent;
+  }
+  .badge.p-high{ background:rgba(255,107,87,.12); color:var(--coral); border-color:rgba(255,107,87,.3); }
+  .badge.p-med{ background:rgba(245,166,35,.12); color:var(--amber); border-color:rgba(245,166,35,.3); }
+  .badge.p-low{ background:rgba(140,168,160,.12); color:var(--muted); border-color:var(--line-strong); }
+
+  .item-body{ padding:0 18px 18px; }
+  .impact-line{
+    font-size:12px; color:var(--teal); font-family:var(--mono); margin:0 0 12px;
+    padding:8px 10px; background:rgba(45,212,191,.06); border-left:2px solid var(--teal); border-radius:0 6px 6px 0;
+  }
+  .sec-label{ font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted-2); font-family:var(--mono); margin:14px 0 6px; }
+  .item-body ol{ margin:0; padding-left:18px; font-size:13px; line-height:1.65; color:var(--text); }
+  .item-body ol li{ margin-bottom:4px; }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:6px; }
+  .tag{ font-size:11.5px; background:var(--surface); color:var(--muted); padding:4px 9px; border-radius:20px; border:1px solid var(--line-strong); }
+
+  /* ---------- Module 16 special ---------- */
+  .audit-table{ width:100%; border-collapse:collapse; font-size:13px; margin-bottom:30px; }
+  .audit-table th{
+    text-align:left; font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--muted-2); padding:10px 12px; border-bottom:1px solid var(--line-strong);
+  }
+  .audit-table td{ padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  .audit-table tr:hover td{ background:var(--panel); }
+  .score-bar-bg{ width:120px; height:7px; border-radius:4px; background:var(--surface); overflow:hidden; }
+  .score-bar-fill{ height:100%; background:linear-gradient(90deg, var(--teal), #7EEFDC); }
+  .priority-list{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .priority-list li{
+    display:grid; grid-template-columns:28px 1fr auto; gap:14px; align-items:center;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px;
+  }
+  .priority-list .rank{ font-family:var(--display); font-weight:700; color:var(--teal-dim); font-size:16px; }
+  .priority-list .desc b{ display:block; font-size:13.5px; margin-bottom:2px; }
+  .priority-list .desc span{ font-size:12px; color:var(--muted); }
+  .impact-pill{ font-family:var(--mono); font-size:11px; color:var(--amber); white-space:nowrap; }
+
+  .foot{ padding:40px 56px 60px; color:var(--muted-2); font-size:12px; font-family:var(--mono); }
+
+  @media (max-width: 980px){
+    .console{ position:fixed; left:0; top:0; transform:translateX(-100%); transition:transform .2s ease; box-shadow:0 0 40px rgba(0,0,0,.5); }
+    .console.open{ transform:translateX(0); }
+    .menu-toggle{ display:flex; }
+    .hero{ grid-template-columns:1fr; padding:80px 22px 30px; }
+    .module{ padding:36px 20px; }
+    .item-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" id="menuToggle" aria-label="Mở menu">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+
+<div class="shell">
+  <nav class="console" id="console">
+    <div class="console-head">
+      <div class="kicker">Control Tower</div>
+      <h1>Shopify CRO<br>Enterprise Playbook</h1>
+      <p>16 module · ~140 checklist · quy trình triển khai chi tiết cho từng hạng mục tối ưu chuyển đổi.</p>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Tìm checklist… vd: Core Web Vitals">
+    </div>
+    <ul class="nav-list" id="navList"></ul>
+    <div class="console-foot">v1.0 · ENTERPRISE EDITION</div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">Audit Framework</div>
+        <h2>Bản đồ vận hành cho một <em>website Shopify</em> chuyển đổi cao.</h2>
+        <p class="lede">Mỗi checklist dưới đây đi kèm quy trình triển khai từng bước, KPI cần theo dõi, công cụ đề xuất, mức ưu tiên và tác động ước tính tới CR / AOV / LTV — để đội ngũ CRO, kỹ thuật và marketing có thể tra cứu và hành động ngay.</p>
+        <div class="hero-stats">
+          <div><div class="num">16</div><div class="lbl">Module</div></div>
+          <div><div class="num">~140</div><div class="lbl">Checklist item</div></div>
+          <div><div class="num">3</div><div class="lbl">Điểm CR·AOV·LTV</div></div>
+        </div>
+      </div>
+      <div class="gauge-card">
+        <div class="cap">Ví dụ · Enterprise Audit Score</div>
+        <div class="gauge-wrap">
+          <svg width="96" height="96" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none"/>
+            <circle cx="60" cy="60" r="52" stroke="#2DD4BF" stroke-width="10" fill="none"
+              stroke-dasharray="326.7" stroke-dashoffset="58.8" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+          </svg>
+          <div>
+            <div class="gauge-score">82<span>/100</span></div>
+            <div style="font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:4px;">Composite score minh hoạ</div>
+          </div>
+        </div>
+        <p class="gauge-note">Xem chi tiết cách chấm điểm &amp; danh sách ưu tiên cải thiện tại Module 16 — Enterprise Audit Checklist.</p>
+      </div>
+    </section>
+
+    <div id="modulesRoot"></div>
+
+    <section class="foot">
+      SHOPIFY CRO CONTROL TOWER — Tài liệu tham khảo nội bộ. Điểm số &amp; benchmark trong tài liệu mang tính minh hoạ, cần đối chiếu dữ liệu thực tế của từng shop.
+    </section>
+  </main>
+</div>
+
+<script>
+const DATA = [
+{id:"m1", title:"Analytics & Tracking", desc:"Nền tảng đo lường chính xác — không có bước này, mọi quyết định CRO phía sau đều dựa trên dữ liệu sai.", items:[
+ {t:"GA4 Enterprise Setup", p:"high", impact:"Nền tảng cho toàn bộ đo lường CR/ROAS phía sau", steps:["Tạo property GA4 riêng theo thị trường/thương hiệu","Cấu hình luồng dữ liệu web (và app nếu có)","Bật enhanced ecommerce qua Shopify GA4 integration hoặc Elevar/Littledata","Đánh dấu purchase, add_to_cart, begin_checkout là Key events"], kpi:["Event coverage %","Data discrepancy vs Shopify Admin"], tools:["GA4","Elevar","Littledata"]},
+ {t:"Meta Pixel", p:"high", impact:"Chất lượng tối ưu quảng cáo Meta, ROAS", steps:["Cài qua Shopify Marketing channel, không hardcode theme","Verify domain trong Meta Business Manager","Map custom conversions theo catalog","Test bằng Pixel Helper + Events Manager Test Events"], kpi:["Event Match Quality (EMQ)","Deduplication rate"], tools:["Meta Events Manager","Pixel Helper"]},
+ {t:"Conversion API (CAPI)", p:"high", impact:"+10-20% ROAS nhờ giảm thất thoát dữ liệu iOS/adblock", steps:["Triển khai server-side qua Shopify CAPI hoặc app (Elevar/Stape)","Map event_id để dedupe với pixel client-side","Gửi thêm PII đã hash để tăng match quality","Audit event coverage hàng tuần"], kpi:["EMQ ≥ 6","% event server-side"], tools:["Stape","Elevar","Meta CAPI Gateway"]},
+ {t:"TikTok Pixel", p:"med", impact:"CPA chính xác hơn cho campaign TikTok Ads", steps:["Cài TikTok Pixel song song Events API","Cấu hình Advanced Matching","Test qua TikTok Pixel Helper","Đồng bộ catalog cho Shopping Ads"], kpi:["Match rate","CPA theo campaign"], tools:["TikTok Events Manager"]},
+ {t:"Google Ads", p:"high", impact:"Độ chính xác conversion value, ROAS", steps:["Import conversions từ GA4 sang Google Ads","Cấu hình Enhanced Conversions (hashed email)","Liên kết Merchant Center cho Shopping/PMax","Audit conversion value (trừ shipping/tax nếu cần)"], kpi:["Conversion value accuracy","ROAS"], tools:["Google Ads","Merchant Center"]},
+ {t:"Server-side Tracking", p:"high", impact:"+15-30% độ chính xác dữ liệu", steps:["Triển khai GTM Server container (Cloud Run/Stape)","Route Pixel/CAPI/GA4 qua server container","Giảm phụ thuộc client-side JS bị block","Giám sát latency server tag"], kpi:["% traffic tracked server-side","Data loss rate"], tools:["GTM Server","Stape.io"]},
+ {t:"Consent Mode", p:"high", impact:"Bắt buộc pháp lý EU/UK, ảnh hưởng modeled conversions", steps:["Triển khai Google Consent Mode v2","Tích hợp CMP tuân thủ GDPR/CCPA","Cấu hình consent mặc định theo khu vực","Test conversion modeling khi user từ chối"], kpi:["Consent opt-in rate","Modeled conversions %"], tools:["Google Consent Mode","CMP app"]},
+ {t:"UTM Governance", p:"med", impact:"Giảm sai lệch báo cáo nguồn traffic", steps:["Xây UTM naming convention chuẩn (source/medium/campaign/content)","Enforce qua tool tạo UTM tập trung","Audit UTM sai định kỳ hàng tháng","Chặn team tự đặt UTM tự do"], kpi:["% traffic UTM sạch","Tỷ lệ (not set) trong GA4"], tools:["UTM.io","Google Campaign URL Builder"]},
+ {t:"Event Taxonomy", p:"med", impact:"Chuẩn hoá dữ liệu cho phân tích dài hạn", steps:["Định nghĩa danh sách event chuẩn (snake_case)","Quy định tham số bắt buộc cho từng event","Document trong data dictionary","Version control khi thêm tính năng mới"], kpi:["Event compliance rate"], tools:["Notion/Confluence","GTM"]},
+ {t:"Data Layer", p:"high", impact:"Nền tảng cho mọi tracking chính xác", steps:["Audit dataLayer.push hiện tại trên theme","Chuẩn hoá theo GA4 Ecommerce schema (items array, value, currency)","Đảm bảo dataLayer fire trước tag","Test bằng GTM Preview mode"], kpi:["Data layer error rate"], tools:["GTM","Elevar Data Layer"]},
+ {t:"Dashboard", p:"med", impact:"Tăng tốc độ ra quyết định", steps:["Build dashboard tổng hợp GA4 + Ads + Shopify","Tự động refresh data qua connector","Phân quyền xem theo role","Thiết lập alert khi metric bất thường"], kpi:["Dashboard adoption","Thời gian ra quyết định"], tools:["Looker Studio","Supermetrics"]},
+ {t:"Attribution", p:"med", impact:"Phân bổ ngân sách chính xác hơn theo kênh", steps:["Chọn mô hình attribution phù hợp (data-driven GA4 hoặc MMM)","So sánh multi-touch vs last-click","Tích hợp Triple Whale/Northbeam nếu multi-channel phức tạp","Review model theo quý"], kpi:["Attributed revenue theo channel"], tools:["GA4 DDA","Triple Whale","Northbeam"]},
+ {t:"LTV Tracking", p:"high", impact:"Quyết định ngân sách acquisition bền vững", steps:["Tính CLV theo cohort (Lifetimely/Peel)","Phân khúc theo nguồn traffic để biết kênh LTV cao","Feed LTV ngược vào value-based bidding","Review LTV:CAC ratio hàng tháng"], kpi:["LTV:CAC ratio (>3 tốt)","LTV theo cohort 90/180/365 ngày"], tools:["Lifetimely","Peel Insights"]},
+ {t:"Cohort Analysis", p:"med", impact:"Đánh giá retention thực sau mỗi thay đổi CRO", steps:["Nhóm khách theo tháng/nguồn mua đầu","Theo dõi repeat purchase rate theo cohort","So sánh cohort trước/sau thay đổi CRO"], kpi:["Repeat rate theo cohort","Retention curve"], tools:["Shopify Analytics","BigQuery"]},
+ {t:"Funnel Analysis", p:"high", impact:"Xác định điểm rơi lớn nhất trong hành trình mua", steps:["Dựng funnel PDP > ATC > Checkout > Purchase trong GA4 Explore","Xác định điểm drop-off lớn nhất","Segment funnel theo device/nguồn","Re-check funnel sau mỗi thay đổi CRO"], kpi:["Tỷ lệ chuyển đổi từng bước"], tools:["GA4 Funnel Exploration","Hotjar"]}
+]},
+{id:"m2", title:"Performance Optimization", desc:"Tốc độ tải trang là yếu tố CRO nền tảng — mỗi giây LCP giảm có thể tăng 1-3% CR.", items:[
+ {t:"Core Web Vitals", p:"high", impact:"+1-3% CR mỗi giây LCP giảm", steps:["Đo LCP/INP/CLS bằng PageSpeed Insights + Shopify Speed Report","Xác định phần tử gây LCP (thường là hero image)","Tối ưu riêng từng metric theo nguyên nhân gốc"], kpi:["LCP < 2.5s","INP < 200ms","CLS < 0.1"], tools:["PageSpeed Insights","Shopify Speed Report"]},
+ {t:"CDN", p:"med", impact:"Giảm TTFB toàn cầu", steps:["Tận dụng Shopify CDN (Fastly) có sẵn cho asset","Kiểm tra cache-control header cho script custom","Tránh gọi tài nguyên từ server chậm bên thứ ba"], kpi:["TTFB"], tools:["Shopify CDN","Cloudflare (domain riêng)"]},
+ {t:"Caching", p:"med", impact:"Tăng tốc độ cho visitor quay lại", steps:["Bật browser caching cho static asset","Sử dụng edge caching sẵn có của Shopify theme","Cache API call phía client (review, recommendation)"], kpi:["Cache hit ratio","Repeat-visit load time"], tools:["Service worker"]},
+ {t:"Image Optimization", p:"high", impact:"Giảm đáng kể LCP và payload trang", steps:["Chuyển toàn bộ ảnh sang WebP/AVIF","Dùng responsive image (srcset) theo breakpoint","Lazy-load ảnh dưới fold, preload ảnh hero","Nén ảnh trước khi upload"], kpi:["Ảnh size trung bình","LCP"], tools:["Shopify image_url filters","TinyPNG","Squoosh"]},
+ {t:"Font Loading", p:"med", impact:"Giảm CLS do font swap", steps:["Giới hạn số font-weight sử dụng","Dùng font-display: swap","Preload font chính","Ưu tiên system font nếu brand cho phép"], kpi:["CLS do font swap"], tools:["Shopify Fonts API"]},
+ {t:"JavaScript", p:"high", impact:"Giảm Total Blocking Time, cải thiện INP", steps:["Audit toàn bộ script theme + app bằng Lighthouse","Defer/async script không critical","Loại bỏ app không dùng","Code-split JS theo trang"], kpi:["Total Blocking Time","JS payload (KB)"], tools:["Lighthouse","Theme Inspector"]},
+ {t:"CSS", p:"med", impact:"Giảm render-blocking time", steps:["Loại bỏ CSS không dùng (unused CSS)","Inline critical CSS above-the-fold","Minify & gộp file CSS theme"], kpi:["CSS payload size"], tools:["PurgeCSS","Shopify CLI"]},
+ {t:"Shopify Apps Audit", p:"high", impact:"Giảm 20-40% JS payload thường gặp", steps:["Liệt kê toàn bộ app đang cài + script injection","Đo tác động tốc độ từng app (bật/tắt so sánh)","Gỡ app không dùng hoặc thay giải pháp native theme"], kpi:["Số app active","JS weight của apps (KB)"], tools:["Theme Inspector"]},
+ {t:"Liquid Optimization", p:"med", impact:"Giảm TTFB phía server", steps:["Giảm vòng lặp lồng nhau trong section","Dùng render thay include khi cần scope riêng","Cache section output nếu dữ liệu ít thay đổi","Tránh gọi API ngoài trong Liquid loop"], kpi:["Server response time"], tools:["Shopify CLI theme check"]},
+ {t:"Third-party Scripts", p:"high", impact:"Giảm số request chặn render", steps:["Audit toàn bộ tracking/chat/review script","Load qua GTM server-side khi có thể","Defer script không ảnh hưởng UX ngay","Giới hạn script chạy đồng thời trên PDP"], kpi:["Số third-party request","Blocking time"], tools:["GTM","WebPageTest"]},
+ {t:"Mobile Performance", p:"high", impact:"Mobile traffic thường >60% shop Shopify", steps:["Test riêng với throttling Slow 4G","Ưu tiên mobile-first cho critical rendering path","Giảm kích thước ảnh/video riêng cho breakpoint mobile"], kpi:["Mobile LCP","Mobile CR vs Desktop CR"], tools:["Lighthouse mobile"]}
+]},
+{id:"m3", title:"UX Audit", desc:"Trải nghiệm điều hướng và khả năng tiếp cận quyết định việc khách có tìm thấy và tin tưởng sản phẩm hay không.", items:[
+ {t:"Navigation", p:"med", impact:"Cải thiện findability", steps:["Audit số item menu chính (giữ 5-7 mục)","Test findability qua 5-second test","Đảm bảo nav sticky khi scroll"], kpi:["Nav click-through rate"], tools:["Hotjar","Microsoft Clarity"]},
+ {t:"Information Architecture", p:"high", impact:"Ảnh hưởng toàn bộ trải nghiệm site", steps:["Vẽ sitemap hiện tại","Nhóm sản phẩm theo mental model khách hàng","Test card sorting với khách thật"], kpi:["Task success rate (time-to-find)"], tools:["Optimal Workshop","Treejack"]},
+ {t:"Header", p:"med", impact:"Tăng usage search & trust ngay đầu trang", steps:["Đảm bảo header có logo, search, cart, nav trong 1 dòng","Sticky header khi scroll xuống","Thêm trust signal nhỏ (free ship threshold) trong announcement bar"], kpi:["Search usage rate"], tools:["Microsoft Clarity"]},
+ {t:"Mega Menu", p:"med", impact:"Tăng engagement điều hướng danh mục", steps:["Thiết kế mega menu có hình ảnh + best-seller","Giới hạn độ sâu 2 cấp","Test tốc độ mở trên mobile (tap vs hover)"], kpi:["Mega menu engagement rate"], tools:["Clarity","GA4 event"]},
+ {t:"Footer", p:"low", impact:"Tăng trust và thu thập email", steps:["Đưa trust badge, chính sách đổi trả, social proof vào footer","Thêm newsletter signup","Tránh footer quá dài gây dead scroll"], kpi:["Footer link CTR"], tools:["GA4 scroll tracking"]},
+ {t:"Search UX", p:"high", impact:"Khách dùng search có CR cao hơn 2-3x trung bình", steps:["Nâng cấp lên predictive/instant search","Xử lý lỗi chính tả (fuzzy match)","Hiển thị gợi ý khi không tìm thấy kết quả"], kpi:["Search-to-purchase rate","Zero-result rate"], tools:["Shopify Search & Discovery","Algolia"]},
+ {t:"Collection UX", p:"high", impact:"Tăng CTR từ collection sang PDP", steps:["Audit layout grid theo device","Đảm bảo filter/sort dễ thấy","Thêm quick-view / quick add to cart"], kpi:["Collection-to-PDP CTR"], tools:["Clarity heatmap"]},
+ {t:"Product Card", p:"high", impact:"Tăng ATC trực tiếp từ collection", steps:["Chuẩn hoá thông tin card (ảnh, tên, giá, review, badge)","Thêm hover-to-second-image","Đảm bảo aspect ratio nhất quán toàn site"], kpi:["Card CTR","ATC trực tiếp từ card"], tools:["A/B testing tool"]},
+ {t:"Mobile UX", p:"high", impact:"Thu hẹp khoảng cách CR mobile vs desktop", steps:["Test toàn bộ funnel trên thiết bị thật","Đảm bảo tap target ≥ 44px","Kiểm tra sticky elements không che nội dung"], kpi:["Mobile CR vs Desktop CR gap"], tools:["BrowserStack","Clarity mobile recordings"]},
+ {t:"Accessibility", p:"med", impact:"Mở rộng tệp khách + lợi ích SEO + tuân thủ pháp lý", steps:["Audit contrast ratio theo WCAG AA","Đảm bảo alt text cho ảnh sản phẩm","Kiểm tra keyboard navigation & focus state","Test với screen reader"], kpi:["Số lỗi WCAG (axe scan)"], tools:["axe DevTools","WAVE"]}
+]},
+{id:"m4", title:"Product Page Optimization", desc:"Trang sản phẩm là nơi quyết định mua hàng diễn ra — module có ảnh hưởng trực tiếp lớn nhất tới CR và AOV.", items:[
+ {t:"Hero Gallery", p:"high", impact:"Tăng gallery interaction, giảm bounce PDP", steps:["Ảnh đầu tiên là ảnh hero thể hiện rõ use-case","Sắp xếp thứ tự ảnh theo logic mua hàng (tổng thể → chi tiết → lifestyle → size chart)","Cho phép zoom/pinch trên mobile"], kpi:["Gallery interaction rate"], tools:["Shopify media gallery"]},
+ {t:"Image Strategy", p:"high", impact:"Tăng time-on-PDP và ATC rate", steps:["Tối thiểu 5-8 ảnh/sản phẩm","Thêm ảnh scale-reference (so với vật quen thuộc)","Xen kẽ ảnh UGC với ảnh studio để tăng tin cậy"], kpi:["Time on PDP","ATC rate"], tools:["Loox","Foursixty"]},
+ {t:"Video Strategy", p:"med", impact:"Tăng CR khi có video demo", steps:["Thêm video demo dưới 30s ở vị trí ảnh 2-3","Autoplay muted trong gallery","Đặt video review/UGC gần social proof section"], kpi:["Video completion rate","CR uplift"], tools:["Vimeo/Shopify video"]},
+ {t:"Price Presentation", p:"high", impact:"Tăng PDP-to-ATC rate", steps:["Hiển thị giá gốc gạch ngang + giá sale rõ ràng","Hiển thị % giảm giá","Hiển thị giá trả góp/tháng nếu có Shop Pay Installments"], kpi:["PDP-to-ATC rate"], tools:["Shop Pay Installments"]},
+ {t:"Promotion", p:"med", impact:"Tăng CR có gắn khuyến mãi", steps:["Banner khuyến mãi dùng countdown thật","Điều kiện áp dụng hiển thị rõ ngay trên PDP","Đồng bộ giá PDP-Cart-Checkout tránh sai lệch"], kpi:["Promo-attributed CR"], tools:["Shopify Scripts/Functions"]},
+ {t:"Trust Badge", p:"med", impact:"Tăng CTA click-through", steps:["Đặt badge bảo mật thanh toán, hoàn tiền gần nút CTA","Chỉ dùng badge thật, có thể kiểm chứng"], kpi:["CTA click-through"], tools:["Trust badge apps"]},
+ {t:"Shipping", p:"high", impact:"Shipping cost là lý do rời bỏ #1 theo Baymard", steps:["Hiển thị thời gian giao hàng dự kiến ngay trên PDP","Free-ship threshold rõ ràng","Shipping calculator nếu phí theo khu vực"], kpi:["Cart abandonment do shipping surprise"], tools:["Shopify shipping calculator apps"]},
+ {t:"Returns", p:"med", impact:"Tăng niềm tin, đặc biệt ngành size-risk", steps:["Hiển thị tóm tắt chính sách đổi trả gần giá","Link chi tiết chính sách đầy đủ","Nhấn mạnh hơn với ngành có rủi ro về size"], kpi:["Return-policy view rate","CR"], tools:["Return policy apps"]},
+ {t:"Reviews", p:"high", impact:"CR cao hơn rõ rệt khi có review chất lượng", steps:["Hiển thị rating trung bình + số lượng ngay dưới tên SP","Cho phép lọc review theo ảnh/video/rating","Trả lời review tiêu cực công khai"], kpi:["Review view rate"], tools:["Judge.me","Loox","Yotpo"]},
+ {t:"FAQ", p:"med", impact:"Giảm support ticket, tăng niềm tin", steps:["Gom câu hỏi thường gặp từ support ticket thành FAQ accordion","Đặt gần trust/shipping section","Cập nhật định kỳ theo câu hỏi mới"], kpi:["FAQ expand rate"], tools:["FAQ accordion app"]},
+ {t:"CTA", p:"high", impact:"Tăng CTA CTR trực tiếp", steps:["Dùng 1 CTA chính rõ ràng","Màu tương phản với theme","Label hành động cụ thể thay vì generic"], kpi:["CTA CTR"], tools:[]},
+ {t:"Sticky CTA", p:"high", impact:"+5-10% ATC phổ biến", steps:["Thêm sticky Add-to-cart bar khi scroll qua CTA gốc","Hiển thị giá + variant picker rút gọn","Ưu tiên test trên mobile trước"], kpi:["ATC rate uplift từ sticky bar"], tools:[]},
+ {t:"Upsell", p:"high", impact:"Tăng AOV trực tiếp", steps:["Gợi ý sản phẩm nâng cấp/bundle ngay dưới CTA hoặc modal sau ATC","Giới hạn 1-3 gợi ý tránh choice overload","Đo AOV trước/sau"], kpi:["Upsell take rate","AOV"], tools:["Zipify OCU","ReConvert"]},
+ {t:"Cross-sell", p:"med", impact:"Tăng attach rate, AOV", steps:["Hiển thị 'thường mua cùng' dựa trên dữ liệu lịch sử/AI","Đặt cuối PDP hoặc trong cart drawer","Test thứ tự gợi ý theo margin thay vì chỉ popularity"], kpi:["Cross-sell attach rate"], tools:["Rebuy","Nosto"]}
+]},
+{id:"m5", title:"Collection Optimization", desc:"Trang danh mục là cầu nối giữa ý định tìm kiếm và trang sản phẩm — merchandising đúng giúp tăng revenue/collection view.", items:[
+ {t:"Sorting", p:"med", impact:"Tăng usage rate và relevance", steps:["Mặc định sort theo Best selling/Relevance thay vì Featured tuỳ ý","Cho phép sort theo giá, mới nhất, đánh giá"], kpi:["Sort usage rate"], tools:["Shopify Search & Discovery"]},
+ {t:"Filtering", p:"high", impact:"Tăng correlation filter-usage với CR", steps:["Bật filter facet theo size/màu/giá","Hiển thị số lượng kết quả cạnh mỗi filter","Filter dạng sidebar desktop / drawer mobile"], kpi:["Filter usage → CR correlation"], tools:["Shopify Search & Discovery","Boost AI"]},
+ {t:"Infinite Scroll", p:"low", impact:"Ảnh hưởng scroll depth & footer accessibility", steps:["Cân nhắc Load more thay vì infinite scroll thuần","Giữ URL state khi scroll để quay lại đúng vị trí"], kpi:["Scroll depth","Bounce rate"], tools:[]},
+ {t:"Pagination", p:"med", impact:"Tối ưu SEO và CTR trang sau", steps:["Giới hạn 24-48 sản phẩm/trang","Đảm bảo pagination SEO-friendly (rel next/prev hoặc canonical)"], kpi:["Page 2+ CTR"], tools:[]},
+ {t:"Merchandising", p:"high", impact:"Tăng revenue per collection view", steps:["Pin sản phẩm best-seller/margin cao lên đầu collection","Xoay vòng sản phẩm mới theo mùa","Dùng rule-based hoặc AI merchandising app"], kpi:["Collection CR","Revenue per collection view"], tools:["Nosto","Rebuy"]},
+ {t:"Faceted Search", p:"med", impact:"Tăng facet-to-PDP CTR, tránh trùng lặp SEO", steps:["Kết hợp filter với search trong collection","Canonical/noindex cho combination filter tránh trùng lặp trang"], kpi:["Facet-to-PDP CTR"], tools:["Shopify Search & Discovery"]},
+ {t:"Category SEO", p:"med", impact:"Tăng organic traffic tới collection", steps:["Viết meta title/description theo intent tìm kiếm","Thêm mô tả ngắn + FAQ ở đầu/cuối collection","Internal link tới subcategory liên quan"], kpi:["Organic traffic tới collection","Ranking keyword"], tools:["Ahrefs/Semrush"]}
+]},
+{id:"m6", title:"Cart Optimization", desc:"Giỏ hàng là điểm giữ chân cuối cùng trước checkout — nơi tăng AOV hiệu quả nhất bằng progress bar và upsell.", items:[
+ {t:"Drawer Cart", p:"high", impact:"Giữ context mua hàng, tăng cart-to-checkout rate", steps:["Dùng cart drawer (slide-in) thay vì redirect trang cart riêng","Hiển thị đầy đủ thông tin SP + edit quantity ngay trong drawer"], kpi:["Cart-to-checkout rate"], tools:[]},
+ {t:"Shipping Progress", p:"high", impact:"+5-15% AOV phổ biến", steps:["Thêm progress bar 'còn X để free ship'","Cập nhật real-time khi thêm sản phẩm","Đặt ngay đầu cart drawer"], kpi:["AOV uplift","Bar completion rate"], tools:["Free shipping bar apps"]},
+ {t:"Coupon UX", p:"med", impact:"Giảm abandonment do lỗi mã", steps:["Ô nhập mã rõ ràng nhưng không nổi bật hơn CTA chính","Auto-apply mã từ URL/email link","Validate mã ngay không cần reload"], kpi:["Coupon apply success rate"], tools:[]},
+ {t:"Upsell (cart)", p:"med", impact:"Tăng attach rate ngay trước checkout", steps:["Gợi ý sản phẩm liên quan trong cart drawer","Test vị trí trên/dưới order summary"], kpi:["Attach rate trong cart"], tools:["Rebuy","ReConvert"]},
+ {t:"Bundle", p:"med", impact:"Tăng AOV, cần theo dõi margin", steps:["Tạo bundle giá ưu đãi hiển thị trong cart","Cho phép 'thêm cả bộ' 1-click","Track margin bundle so với bán lẻ"], kpi:["Bundle take rate","AOV"], tools:["Bundle apps"]},
+ {t:"Gift", p:"low", impact:"Tăng AOV và trải nghiệm dịp lễ", steps:["Thêm option gift wrap/gift message trong cart","Free gift khi đạt ngưỡng đơn hàng"], kpi:["Gift option attach rate"], tools:[]},
+ {t:"Cross Sell (cart)", p:"med", impact:"Tăng CTR gợi ý trong giỏ", steps:["Hiển thị 'hoàn thiện bộ sưu tập' dựa trên item đã có trong giỏ","Giới hạn 2-3 item tránh rối mắt"], kpi:["Cross-sell CTR trong cart"], tools:["Rebuy"]},
+ {t:"Cart Psychology", p:"high", impact:"Giảm cart abandonment rate", steps:["Hiển thị stock scarcity thật khi tồn kho thấp","Hiển thị trust badge thanh toán trong cart","Không ẩn phí phát sinh tới bước cuối"], kpi:["Cart abandonment rate"], tools:[]}
+]},
+{id:"m7", title:"Checkout Optimization", desc:"Bước cuối cùng của phễu — mỗi giây ma sát ở đây trực tiếp làm mất doanh thu đã tốn công thu hút.", items:[
+ {t:"Express Checkout", p:"high", impact:"Shop Pay có thể tăng CR checkout 1.5-2x", steps:["Bật Shop Pay + nút express (Apple/Google Pay) ngay trên PDP và cart","Sắp xếp thứ tự theo device khách hàng dùng nhiều nhất"], kpi:["Express checkout usage %"], tools:["Shopify Payments"]},
+ {t:"Shop Pay", p:"high", impact:"Tăng checkout completion rate", steps:["Đảm bảo Shop Pay bật & hiển thị nổi bật","Khuyến khích khách lưu thông tin lần đầu","Theo dõi % đơn hàng qua Shop Pay theo thời gian"], kpi:["Shop Pay adoption rate"], tools:["Shop Pay"]},
+ {t:"Apple Pay", p:"high", impact:"Traffic iOS Shopify thường chiếm tỷ trọng lớn", steps:["Verify domain cho Apple Pay","Test trên Safari/iOS thật","Đặt nút ngay dưới CTA chính trên mobile Safari"], kpi:["Apple Pay usage trên iOS traffic"], tools:[]},
+ {t:"Google Pay", p:"med", impact:"Tăng completion trên Android", steps:["Bật Google Pay trong Shopify Payments settings","Test trên Chrome Android","Đảm bảo thứ tự hiển thị đúng cạnh Apple Pay"], kpi:["Google Pay usage trên Android traffic"], tools:[]},
+ {t:"Address UX", p:"high", impact:"Giảm form error rate, tăng completion", steps:["Bật Google Address Autocomplete","Giảm field bắt buộc, gộp field phụ vào optional","Auto-detect quốc gia theo IP"], kpi:["Thời gian điền form","Form error rate"], tools:["Google Places API"]},
+ {t:"Error Handling", p:"high", impact:"Giảm checkout error rate", steps:["Validate inline real-time, không đợi submit","Message lỗi cụ thể, không generic","Giữ nguyên dữ liệu đã nhập khi có lỗi"], kpi:["Checkout error rate","Recovery rate sau lỗi"], tools:[]},
+ {t:"Trust (checkout)", p:"high", impact:"Giảm abandonment tại bước thanh toán", steps:["Hiển thị badge bảo mật SSL/payment icon","Order summary rõ ràng, không phí ẩn","Contact hỗ trợ hiển thị rõ"], kpi:["Checkout abandonment tại payment step"], tools:[]},
+ {t:"Shipping Logic", p:"high", impact:"Giảm shipping-step abandonment", steps:["Hiển thị chính xác thời gian/phí theo địa chỉ nhập","Cho phép chọn nhiều phương thức ship","Đồng bộ với thực tế fulfillment"], kpi:["Shipping-step abandonment"], tools:[]}
+]},
+{id:"m8", title:"Merchandising", desc:"Sắp xếp sản phẩm theo dữ liệu thay vì cảm tính để tối đa hoá doanh thu và margin trên mỗi lượt xem.", items:[
+ {t:"Product Ranking", p:"high", impact:"Tăng revenue per collection view", steps:["Xây ranking kết hợp CR + margin + inventory thay vì chỉ doanh số","Review ranking hàng tuần"], kpi:["Revenue per collection view"], tools:[]},
+ {t:"Inventory Strategy", p:"med", impact:"Giảm trải nghiệm xấu do hết hàng", steps:["Ẩn/hạ ranking sản phẩm sắp hết hàng","Ưu tiên hiển thị SP tồn kho cao cần đẩy"], kpi:["Sell-through rate"], tools:[]},
+ {t:"Best Seller Logic", p:"high", impact:"Badge động luôn phản ánh đúng xu hướng", steps:["Định nghĩa best seller theo cửa sổ rolling 30 ngày","Hiển thị badge Best Seller động trên card/PDP"], kpi:["Best-seller badge lift on CR"], tools:[]},
+ {t:"Seasonal Strategy", p:"med", impact:"Tối ưu doanh thu mùa cao điểm", steps:["Lên lịch merchandising theo mùa/sự kiện trước 4-6 tuần","Chuẩn bị collection landing riêng cho mùa cao điểm","Điều chỉnh homepage hero theo mùa"], kpi:["Seasonal collection CR"], tools:[]},
+ {t:"Pricing Psychology", p:"med", impact:"Ảnh hưởng CR và AOV theo mức giá", steps:["Áp dụng charm pricing (.99/.95) nhất quán","Test anchor pricing (hiển thị option cao cấp trước)","Tránh thay đổi giá quá thường xuyên"], kpi:["CR theo mức giá","AOV"], tools:[]},
+ {t:"Bundling", p:"high", impact:"Tăng attach rate, cần theo dõi cannibalization", steps:["Xây bundle theo margin cao + sản phẩm bổ trợ tự nhiên","Định giá bundle discount rõ ràng so với mua lẻ","Đo cannibalization với doanh số sản phẩm đơn"], kpi:["Bundle attach rate","Margin impact"], tools:[]}
+]},
+{id:"m9", title:"Personalization", desc:"Cá nhân hoá đúng lúc, đúng khách giúp tăng liên quan của nội dung mà không cần thêm traffic mới.", items:[
+ {t:"AI Recommendation", p:"high", impact:"Tăng recommendation CTR và attach rate", steps:["Triển khai engine gợi ý (Shopify native, Nosto/Rebuy)","Đặt tại homepage, PDP, cart","A/B test AI-driven vs rule-based"], kpi:["Recommendation CTR"], tools:["Nosto","Rebuy"]},
+ {t:"Dynamic Content", p:"med", impact:"Tăng CTR theo segment", steps:["Cá nhân hoá hero banner theo segment (new vs returning)","Dùng Shopify Functions/apps để render nội dung động"], kpi:["CTR theo segment"], tools:["Shopify Functions"]},
+ {t:"Recently Viewed", p:"med", impact:"Tăng CTR quay lại sản phẩm đã xem", steps:["Thêm section 'Đã xem gần đây' trên PDP/homepage","Lưu qua cookie/local session không cần login"], kpi:["Recently-viewed CTR"], tools:[]},
+ {t:"Geo Personalization", p:"med", impact:"Tăng CR khi bán đa thị trường", steps:["Hiển thị giá/đơn vị tiền tệ theo vị trí (Shopify Markets)","Điều chỉnh shipping estimate theo geo","Localize ngôn ngữ nếu multi-market"], kpi:["CR theo market sau localize"], tools:["Shopify Markets"]},
+ {t:"Returning Visitor", p:"med", impact:"Tăng CR khách quay lại", steps:["Nhận diện returning visitor qua cookie","Hiển thị nội dung khác biệt thay vì lặp lại first-time promo"], kpi:["Returning visitor CR"], tools:[]},
+ {t:"Customer Segmentation", p:"high", impact:"Tăng CR/AOV theo từng segment", steps:["Phân khúc khách theo RFM qua Shopify Segments","Điều chỉnh trải nghiệm/khuyến mãi theo segment","Feed segment vào email/ads"], kpi:["CR/AOV theo segment"], tools:["Shopify Segments"]}
+]},
+{id:"m10", title:"CRO Psychology", desc:"Các nguyên tắc tâm lý học hành vi — chỉ hiệu quả và bền vững khi áp dụng trung thực với dữ liệu thật.", items:[
+ {t:"Loss Aversion", p:"med", impact:"CR uplift khi framing đúng", steps:["Nhấn mạnh điều khách sẽ mất nếu không hành động (thật, không giả tạo)","Kết hợp với dữ liệu tồn kho/thời gian thực tế"], kpi:["CR khi framing loss vs gain"], tools:[]},
+ {t:"Scarcity", p:"high", impact:"CR uplift, cần giữ uy tín lâu dài", steps:["Hiển thị tồn kho thực khi thấp","Không hiển thị số liệu giả","Giới hạn theo dữ liệu inventory thật"], kpi:["CR uplift","Brand trust score"], tools:[]},
+ {t:"Urgency", p:"med", impact:"Tăng CR trong cửa sổ sale", steps:["Dùng countdown thật cho sale có deadline","Tránh countdown lặp vô hạn","Gắn urgency với lý do rõ ràng"], kpi:["Sale-window CR"], tools:[]},
+ {t:"Anchoring", p:"med", impact:"Tăng lựa chọn tier giữa, AOV", steps:["Hiển thị giá gốc/so sánh trước giá sale","Dùng tier giá để tier giữa trông hợp lý hơn"], kpi:["Chọn tier giữa %","AOV"], tools:[]},
+ {t:"Social Proof", p:"high", impact:"CR tăng rõ rệt khi có social proof thật", steps:["Hiển thị số lượng đã bán/review/UGC","Testimonial gần CTA"], kpi:["CR khi có social proof"], tools:[]},
+ {t:"Reciprocity", p:"med", impact:"Tăng thiện cảm trước khi yêu cầu mua", steps:["Tặng giá trị trước (sample, hướng dẫn hữu ích, ưu đãi first-time)"], kpi:["Opt-in rate","First purchase CR"], tools:[]},
+ {t:"Commitment", p:"med", impact:"Tăng purchase rate sau micro-commitment", steps:["Dùng micro-commitment (quiz sản phẩm phù hợp, wishlist)","Giữ nhất quán với cam kết trước đó"], kpi:["Quiz completion → purchase rate"], tools:[]},
+ {t:"Framing", p:"med", impact:"CR theo cách diễn đạt", steps:["Trình bày giá theo đơn vị nhỏ hơn khi có lợi","Frame benefit trước feature","Test cách diễn đạt CTA khác nhau"], kpi:["CR theo framing variant"], tools:[]}
+]},
+{id:"m11", title:"Email & CRM", desc:"Kênh doanh thu có chi phí biên thấp nhất — tối ưu vòng đời khách hàng từ lần đầu đến VIP.", items:[
+ {t:"Welcome Flow", p:"high", impact:"CR flow chào mừng thường cao nhất trong email", steps:["Gửi chuỗi 3-5 email chào mừng sau đăng ký","Email đầu tiên trong vài phút với ưu đãi first-order","Giới thiệu brand story + best seller"], kpi:["Welcome flow CR","Open rate"], tools:["Klaviyo"]},
+ {t:"Cart Recovery", p:"high", impact:"Thường recover 5-15% giỏ bỏ quên", steps:["Gửi email nhắc giỏ sau 1h/24h/72h, nội dung tăng dần","Hiển thị đúng sản phẩm đã bỏ giỏ"], kpi:["Cart recovery rate","Recovered revenue"], tools:["Klaviyo"]},
+ {t:"Browse Recovery", p:"med", impact:"Tăng CTR quay lại sản phẩm đã xem", steps:["Trigger khi khách xem SP nhưng không thêm giỏ","Gợi ý SP đã xem + liên quan"], kpi:["Browse recovery CTR"], tools:["Klaviyo"]},
+ {t:"Win-back", p:"med", impact:"Tăng reactivation rate", steps:["Xác định khách chưa mua lại sau X ngày (theo cohort trung bình)","Gửi ưu đãi win-back cá nhân hoá"], kpi:["Win-back reactivation rate"], tools:["Klaviyo"]},
+ {t:"VIP", p:"med", impact:"Tăng LTV nhóm top khách", steps:["Xác định top khách theo LTV/tần suất","Tạo chương trình VIP riêng (early access, ưu đãi riêng)"], kpi:["VIP segment LTV, retention"], tools:[]},
+ {t:"Loyalty", p:"high", impact:"Tăng repeat purchase rate", steps:["Triển khai loyalty/points program","Gắn điểm với hành động (mua, review, referral)","Hiển thị điểm rõ ràng trong account"], kpi:["Loyalty enrollment rate"], tools:["Smile.io","Yotpo Loyalty"]},
+ {t:"Referral", p:"med", impact:"Giảm CAC qua kênh referral", steps:["Cài chương trình give X get Y","Đặt link chia sẻ dễ tiếp cận (post-purchase, account page)","Track referral revenue riêng"], kpi:["Referral conversion rate","CAC qua referral"], tools:[]}
+]},
+{id:"m12", title:"SEO", desc:"Kênh traffic bền vững nhất về dài hạn — nền tảng kỹ thuật đúng giúp mọi nội dung khác phát huy hiệu quả.", items:[
+ {t:"Technical SEO", p:"high", impact:"Nền tảng cho toàn bộ organic traffic", steps:["Audit crawl errors qua Google Search Console","Kiểm tra robots.txt/sitemap.xml Shopify tự sinh","Fix redirect chain, broken link"], kpi:["Crawl error count","Indexation rate"], tools:["Search Console"]},
+ {t:"Product SEO", p:"high", impact:"Tăng organic traffic/PDP", steps:["Viết title/description unique cho từng SP","Tối ưu alt text ảnh","Tối ưu URL handle ngắn gọn chứa keyword"], kpi:["Organic traffic/PDP"], tools:["Ahrefs/Semrush"]},
+ {t:"Collection SEO", p:"high", impact:"Tăng organic traffic tới collection", steps:["Viết nội dung mô tả theo search intent","Tối ưu H1/meta cho từng collection","Internal link liên quan"], kpi:["Organic traffic tới collection"], tools:[]},
+ {t:"Blog SEO", p:"med", impact:"Traffic top-of-funnel dài hạn", steps:["Xây content pillar theo intent khách hàng","Internal link blog → PDP/collection liên quan","Tối ưu theo topic cluster"], kpi:["Organic traffic blog","Assisted conversion"], tools:[]},
+ {t:"Schema", p:"high", impact:"Điều kiện hiển thị rich result", steps:["Thêm structured data Product, Breadcrumb, FAQ, Organization","Validate bằng Rich Results Test"], kpi:["Rich result impressions"], tools:["Rich Results Test"]},
+ {t:"Rich Results", p:"med", impact:"Tăng CTR từ SERP", steps:["Đảm bảo schema đủ điều kiện hiển thị rating/price","Theo dõi hiệu suất rich result qua Search Console","Fix warnings liên tục"], kpi:["CTR từ SERP có rich snippet"], tools:["Search Console"]},
+ {t:"Internal Linking", p:"med", impact:"Cải thiện crawl depth và phân bổ traffic", steps:["Xây internal link từ blog/collection tới PDP quan trọng","Dùng anchor text mô tả","Audit orphan pages"], kpi:["Crawl depth trung bình"], tools:[]}
+]},
+{id:"m13", title:"AI Automation", desc:"Ứng dụng AI đúng chỗ để tăng tốc độ vận hành và cá nhân hoá real-time mà không đánh đổi trải nghiệm.", items:[
+ {t:"AI Chatbot", p:"med", impact:"Giảm thời gian phản hồi support", steps:["Triển khai chatbot AI trả lời FAQ, tình trạng đơn hàng","Train theo dữ liệu support thực tế","Đặt handoff sang người khi cần"], kpi:["Chatbot resolution rate","CSAT"], tools:["Gorgias","Tidio AI"]},
+ {t:"AI Search", p:"high", impact:"Giảm zero-result rate rõ rệt", steps:["Nâng cấp search bằng semantic/AI search hiểu ý định","Xử lý câu hỏi dạng tự nhiên"], kpi:["Zero-result rate","Search-to-purchase rate"], tools:["Algolia AI","Boost AI Search"]},
+ {t:"AI Recommendation", p:"high", impact:"Tăng doanh thu attribution từ gợi ý", steps:["Dùng AI engine học hành vi real-time","Test AI vs rule-based bằng A/B"], kpi:["Recommendation revenue attribution"], tools:["Nosto"]},
+ {t:"AI Review Summary", p:"med", impact:"Giảm thời gian đọc review, tăng engagement", steps:["Tự động tóm tắt điểm nổi bật từ review bằng AI","Hiển thị summary ở đầu section review"], kpi:["Review section engagement"], tools:["Yotpo AI"]},
+ {t:"AI Dynamic Pricing", p:"low", impact:"Rủi ro uy tín nếu làm sai, cần thận trọng", steps:["Thử nghiệm trên tập nhỏ SP trước khi mở rộng","Đảm bảo minh bạch giá, giám sát phản ứng khách hàng"], kpi:["Margin impact","Price-change complaint rate"], tools:[]},
+ {t:"AI Customer Support", p:"med", impact:"Giảm first response time", steps:["Dùng AI phân loại & ưu tiên ticket tự động","Gợi ý câu trả lời cho agent (co-pilot)"], kpi:["First response time"], tools:["Gorgias"]},
+ {t:"AI Merchandising", p:"med", impact:"Tối ưu vị trí SP theo real-time performance", steps:["Dùng AI tối ưu vị trí SP trong collection","Kết hợp rule kinh doanh (margin, tồn kho) để tránh tối ưu sai mục tiêu"], kpi:["Revenue per collection view"], tools:[]}
+]},
+{id:"m14", title:"Experimentation", desc:"Không có test đúng phương pháp, mọi cải thiện chỉ là phỏng đoán — nền tảng để CRO trở thành khoa học.", items:[
+ {t:"A/B Testing", p:"high", impact:"Nền tảng ra quyết định dựa trên dữ liệu", steps:["Xác định hypothesis rõ ràng (nếu X thì Y vì Z)","Chọn 1 biến thay đổi mỗi lần test","Chạy đủ ít nhất 1-2 chu kỳ tuần"], kpi:["Uplift %","Statistical significance"], tools:["Intelligems","Convert"]},
+ {t:"Multivariate Testing", p:"med", impact:"Cần traffic đủ lớn để có ý nghĩa", steps:["Chỉ dùng khi traffic đủ lớn","Test kết hợp nhiều biến cùng lúc","Phân tích tương tác giữa biến"], kpi:["Winning combination lift"], tools:[]},
+ {t:"Sequential Testing", p:"med", impact:"Ra quyết định nhanh hơn khi traffic ít", steps:["Áp dụng phương pháp sequential (mSPRT) để dừng sớm hợp lệ","Tránh peeking gây false positive"], kpi:["Time-to-decision","False positive rate"], tools:[]},
+ {t:"Bayesian Testing", p:"med", impact:"Diễn giải trực quan hơn cho stakeholder", steps:["Dùng Bayesian A/B thay vì frequentist khi cần","Báo cáo dạng xác suất biến thể tốt hơn bao nhiêu %"], kpi:["Probability to be best"], tools:[]},
+ {t:"Sample Size", p:"high", impact:"Tránh kết luận sai do thiếu mẫu", steps:["Tính sample size cần thiết trước khi chạy test","Tránh kết luận sớm khi chưa đủ mẫu"], kpi:["Required vs actual traffic"], tools:[]},
+ {t:"Statistical Significance", p:"high", impact:"Đảm bảo tính hợp lệ của kết luận test", steps:["Đặt ngưỡng confidence rõ ràng (thường 95%) trước khi test","Báo cáo cả confidence interval","Không dừng test ngay khi vừa đạt significance sớm"], kpi:["Confidence level"], tools:[]}
+]},
+{id:"m15", title:"KPI Dashboard", desc:"Bộ chỉ số tổng quan để theo dõi sức khoẻ tăng trưởng — mỗi KPI cần được gắn với một hành động cụ thể khi lệch chuẩn.", items:[
+ {t:"CR (Conversion Rate)", p:"high", impact:"Chỉ số tổng quan quan trọng nhất", steps:["Track theo device/nguồn/segment riêng biệt","Benchmark theo ngành","Gắn với funnel để biết bước nào kéo CR xuống"], kpi:["CR theo ngành ~1.5-3%"], tools:[]},
+ {t:"ATC Rate", p:"high", impact:"Phát hiện sản phẩm/collection có vấn đề", steps:["Đo % session có add-to-cart","Theo dõi theo collection/PDP để tìm SP có ATC thấp bất thường"], kpi:["ATC rate theo PDP"], tools:[]},
+ {t:"Checkout Rate", p:"high", impact:"Phát hiện ma sát ở checkout", steps:["Đo % session vào được trang checkout","Theo dõi completion rate từng bước (info/shipping/payment)"], kpi:["Checkout completion theo bước"], tools:[]},
+ {t:"Purchase Rate", p:"high", impact:"Định vị điểm nghẽn lớn nhất trong funnel", steps:["Đo % session hoàn tất mua hàng","So sánh với ATC & Checkout rate"], kpi:["Purchase rate"], tools:[]},
+ {t:"ROAS", p:"high", impact:"Cơ sở phân bổ ngân sách quảng cáo", steps:["Tính theo từng kênh/campaign","So sánh blended ROAS vs platform-reported ROAS"], kpi:["ROAS theo kênh"], tools:[]},
+ {t:"MER", p:"high", impact:"Chỉ số tổng quan tránh bias platform", steps:["Tổng doanh thu / tổng chi phí marketing (không theo platform)","Dùng làm chỉ số sức khoẻ marketing tổng thể"], kpi:["MER"], tools:[]},
+ {t:"CAC", p:"high", impact:"So sánh với AOV & LTV để đánh giá bền vững", steps:["Tính CAC theo kênh","Theo dõi xu hướng CAC tăng theo thời gian"], kpi:["CAC theo kênh"], tools:[]},
+ {t:"AOV", p:"high", impact:"Đo tác động upsell/bundle/free-ship threshold", steps:["Theo dõi AOV theo segment/kênh","Đo tác động của các sáng kiến tăng AOV theo thời gian"], kpi:["AOV"], tools:[]},
+ {t:"LTV", p:"high", impact:"Quyết định ngân sách acquisition bền vững", steps:["Tính theo cohort thời gian (90/180/365 ngày)","Dùng LTV:CAC ratio (target >3)"], kpi:["LTV theo cohort"], tools:[]},
+ {t:"Repeat Rate", p:"high", impact:"Đo hiệu quả retention initiatives", steps:["Đo % khách mua lần 2 trong khung thời gian chuẩn ngành","Theo dõi theo cohort"], kpi:["Repeat rate"], tools:[]},
+ {t:"Churn", p:"med", impact:"Target win-back đúng nhóm", steps:["Định nghĩa churn theo chu kỳ mua hàng trung bình ngành","Theo dõi churn theo segment"], kpi:["Churn rate theo segment"], tools:[]},
+ {t:"Refund Rate", p:"med", impact:"Phát hiện vấn đề chất lượng/size", steps:["Theo dõi refund rate theo sản phẩm/category","Liên kết return reason vào cải thiện PDP"], kpi:["Refund rate theo category"], tools:[]}
+]}
+];
+
+const root = document.getElementById('modulesRoot');
+const navList = document.getElementById('navList');
+
+DATA.forEach((mod, idx) => {
+  const num = String(idx+1).padStart(2,'0');
+  // nav
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a href="#${mod.id}"><span class="n">${num}</span>${mod.title}</a>`;
+  navList.appendChild(li);
+
+  // section
+  const sec = document.createElement('section');
+  sec.className = 'module'; sec.id = mod.id;
+  const grid = mod.items.map(it => {
+    const pClass = it.p === 'high' ? 'p-high' : it.p === 'med' ? 'p-med' : 'p-low';
+    const pLabel = it.p === 'high' ? 'Ưu tiên cao' : it.p === 'med' ? 'Ưu tiên TB' : 'Ưu tiên thấp';
+    const steps = it.steps.map(s=>`<li>${s}</li>`).join('');
+    const kpi = (it.kpi||[]).map(k=>`<span class="tag">${k}</span>`).join('');
+    const tools = (it.tools||[]).map(k=>`<span class="tag">${k}</span>`).join('') || '<span class="tag">Native theme / thủ công</span>';
+    return `<details class="item" data-search="${it.t.toLowerCase()}">
+      <summary><span class="stitle">${it.t}</span><span class="badge ${pClass}">${pLabel}</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="item-body">
+        <p class="impact-line">Tác động ước tính: ${it.impact}</p>
+        <div class="sec-label">Quy trình triển khai</div>
+        <ol>${steps}</ol>
+        <div class="sec-label">KPI theo dõi</div>
+        <div class="tag-row">${kpi}</div>
+        <div class="sec-label">Công cụ đề xuất</div>
+        <div class="tag-row">${tools}</div>
+      </div>
+    </details>`;
+  }).join('');
+
+  sec.innerHTML = `<div class="module-head">
+      <div class="module-num">${num}</div>
+      <div><h3>${mod.title}</h3><p>${mod.desc}</p></div>
+    </div>
+    <div class="item-grid">${grid}</div>`;
+  root.appendChild(sec);
+});
+
+// ---- Module 16: Enterprise Audit Checklist (special) ----
+const auditWeights = [
+  ["Analytics & Tracking",8,88],["Performance Optimization",9,79],["UX Audit",8,84],
+  ["Product Page Optimization",14,76],["Collection Optimization",6,81],["Cart Optimization",8,90],
+  ["Checkout Optimization",10,93],["Merchandising",6,80],["Personalization",6,68],
+  ["CRO Psychology",5,85],["Email & CRM",7,77],["SEO",8,82],["AI Automation",5,60],
+  ["Experimentation",4,70],["KPI Dashboard",2,95]
+];
+const compositeScore = Math.round(auditWeights.reduce((a,[,w,s])=>a+w*s,0)/auditWeights.reduce((a,[,w])=>a+w,0));
+
+const priorityWins = [
+  ["Checkout — Address UX & Error Handling","Ma sát cao nhất, sửa nhanh, ảnh hưởng trực tiếp purchase rate","CR +2-4%"],
+  ["Cart — Shipping Progress Bar","Triển khai trong vài giờ, tăng AOV ngay lập tức","AOV +5-15%"],
+  ["Product Page — Sticky CTA + Upsell","Tối ưu 2 điểm chạm quan trọng nhất trên PDP","CR/AOV +5-10%"],
+  ["Performance — Image & JS Audit","Giảm LCP, ảnh hưởng toàn site, không cần thay đổi UI","CR +1-3%/giây LCP"],
+  ["Analytics — Server-side Tracking + CAPI","Khắc phục thất thoát dữ liệu quảng cáo hiện tại","ROAS +10-20%"],
+  ["Personalization — Customer Segmentation","Điểm yếu nhất hiện tại (68/100), tiềm năng lớn chưa khai thác","CR/AOV theo segment"],
+];
+
+const m16 = document.createElement('section');
+m16.className = 'module'; m16.id = 'm16';
+m16.innerHTML = `
+  <div class="module-head">
+    <div class="module-num">16</div>
+    <div><h3>Enterprise Audit Checklist</h3><p>Chấm điểm toàn bộ website theo trọng số từng module, tổng hợp thành một composite score và danh sách ưu tiên cải thiện theo mức độ tác động — dùng để báo cáo cho stakeholder không đi sâu kỹ thuật.</p></div>
+  </div>
+
+  <div class="sec-label" style="margin-top:0;">Bảng điểm theo module (ví dụ minh hoạ)</div>
+  <table class="audit-table">
+    <thead><tr><th>Module</th><th>Trọng số</th><th>Điểm (0-100)</th><th></th></tr></thead>
+    <tbody>
+      ${auditWeights.map(([name,w,s])=>`<tr><td>${name}</td><td style="font-family:var(--mono); color:var(--muted);">${w}%</td>
+        <td style="font-family:var(--mono); font-weight:600;">${s}</td>
+        <td><div class="score-bar-bg"><div class="score-bar-fill" style="width:${s}%"></div></div></td></tr>`).join('')}
+      <tr><td style="font-weight:600;">Composite Enterprise Score</td><td></td>
+        <td style="font-family:var(--mono); font-weight:700; color:var(--teal); font-size:16px;">${compositeScore}/100</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="sec-label">Cách chấm điểm mỗi module</div>
+  <ol style="font-size:13px; line-height:1.7; max-width:80ch; padding-left:18px; margin:0 0 30px;">
+    <li>Với mỗi checklist item trong module: chấm 0 (chưa làm), 1 (làm một phần), 2 (đạt chuẩn best practice).</li>
+    <li>Cộng điểm toàn module, quy đổi về thang 0-100 theo số item.</li>
+    <li>Nhân điểm module với trọng số (mức độ ảnh hưởng tới CR/AOV/LTV của module đó trong ngành cụ thể) để ra composite score.</li>
+    <li>Lặp lại đánh giá theo quý để đo tiến độ cải thiện thực tế.</li>
+  </ol>
+
+  <div class="sec-label">Danh sách ưu tiên cải thiện (sắp theo Impact/Effort)</div>
+  <ul class="priority-list">
+    ${priorityWins.map((p,i)=>`<li><div class="rank">${i+1}</div><div class="desc"><b>${p[0]}</b><span>${p[1]}</span></div><div class="impact-pill">${p[2]}</div></li>`).join('')}
+  </ul>
+`;
+root.appendChild(m16);
+
+// nav for m16
+const li16 = document.createElement('li');
+li16.className = 'nav-item';
+li16.innerHTML = `<a href="#m16"><span class="n">16</span>Enterprise Audit Checklist</a>`;
+navList.appendChild(li16);
+
+// ---- scrollspy ----
+const navLinks = [...document.querySelectorAll('.nav-item a')];
+const sections = [...document.querySelectorAll('.module')];
+const spy = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      navLinks.forEach(a=>a.classList.remove('active'));
+      const link = navLinks.find(a=>a.getAttribute('href') === '#'+e.target.id);
+      if(link) link.classList.add('active');
+    }
+  });
+}, {rootMargin:'-10% 0px -75% 0px'});
+sections.forEach(s=>spy.observe(s));
+
+// ---- search filter ----
+const input = document.getElementById('searchInput');
+input.addEventListener('input', ()=>{
+  const q = input.value.trim().toLowerCase();
+  document.querySelectorAll('.module').forEach(mod=>{
+    let anyVisible = false;
+    mod.querySelectorAll('.item').forEach(item=>{
+      const match = !q || item.dataset.search.includes(q);
+      item.classList.toggle('hide', !match);
+      if(match) anyVisible = true;
+    });
+    if(mod.id === 'm16'){ mod.classList.remove('hide'); return; }
+    mod.classList.toggle('hide', q && !anyVisible);
+  });
+});
+
+// ---- mobile menu ----
+const menuToggle = document.getElementById('menuToggle');
+const consoleEl = document.getElementById('console');
+menuToggle.addEventListener('click', ()=> consoleEl.classList.toggle('open'));
+navLinks.forEach(a=>a.addEventListener('click', ()=> consoleEl.classList.remove('open')));
+</script>
+</body>
+</html>
